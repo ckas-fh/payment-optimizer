@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Model Optimizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0a0a0a;
+            color: #ffffff;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 36px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 16px;
+        }
+
+        .controls {
+            background: #1a1a1a;
+            border-radius: 24px;
+            padding: 32px;
+            margin-bottom: 32px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .control-group {
+            margin-bottom: 24px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        .control-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #2a2a2a;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #7dd3c0;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #7dd3c0;
+            cursor: pointer;
+            border: none;
+        }
+
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .model-card {
+            background: #1a1a1a;
+            border-radius: 24px;
+            padding: 32px;
+            border: 2px solid #2a2a2a;
+            transition: border-color 0.3s ease;
+        }
+
+        .model-card.winner {
+            border-color: #7dd3c0;
+            position: relative;
+        }
+
+        .winner-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: #7dd3c0;
+            color: #0a0a0a;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .model-header {
+            margin-bottom: 24px;
+        }
+
+        .model-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .model-description {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .metric {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .metric:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .metric-label {
+            color: #aaa;
+            font-size: 13px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .metric-secondary {
+            font-size: 14px;
+            color: #888;
+            font-weight: 400;
+        }
+
+        .score-bar {
+            height: 8px;
+            background: #2a2a2a;
+            border-radius: 4px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7dd3c0, #6bc4b0);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .score-fill.warning {
+            background: linear-gradient(90deg, #f4c790, #f0b878);
+        }
+
+        .score-fill.danger {
+            background: linear-gradient(90deg, #f4a6a6, #f08e8e);
+        }
+
+        .chart-section {
+            background: #1a1a1a;
+            border-radius: 24px;
+            padding: 32px;
+            border: 1px solid #2a2a2a;
+            margin-bottom: 32px;
+        }
+
+        .chart-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .insights {
+            background: #1a1a1a;
+            border-radius: 24px;
+            padding: 32px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .insights-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .insight-item {
+            padding: 16px;
+            background: #252525;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border-left: 3px solid #7dd3c0;
+        }
+
+        .insight-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .insight-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 15px;
+        }
+
+        .insight-text {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .models-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Payment Model Optimizer</h1>
+            <p class="subtitle">Compare contributor compensation structures to optimize for quality, cost, and retention</p>
+        </header>
+
+        <div class="controls">
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Average Tasks Completed Per Hour</span>
+                    <span class="control-value"><span id="tasksPerHourValue">8</span> tasks/hr</span>
+                </div>
+                <input type="range" id="tasksPerHour" min="4" max="12" value="8" step="0.5">
+            </div>
+            
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Monthly Active Hours per Contributor</span>
+                    <span class="control-value"><span id="monthlyHoursValue">120</span> hours/mo</span>
+                </div>
+                <input type="range" id="monthlyHours" min="60" max="160" value="120" step="10">
+            </div>
+        </div>
+
+        <div class="models-grid">
+            <div class="model-card" id="hourlyCard">
+                <div class="model-header">
+                    <div class="model-title">Hourly Rate</div>
+                    <div class="model-description">Fixed $18/hour regardless of output</div>
+                </div>
+                
+                <div class="metric">
+                    <div class="metric-label">Monthly Contributor Earnings</div>
+                    <div class="metric-value">
+                        $<span id="hourlyEarnings">2,160</span>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Cost Per Completed Task</div>
+                    <div class="metric-value">
+                        $<span id="hourlyCostPerTask">2.25</span>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Quality Score</div>
+                    <div class="metric-value">
+                        <span id="hourlyQuality">72</span>/100
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill warning" id="hourlyQualityBar" style="width: 72%"></div>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Earnings Predictability</div>
+                    <div class="metric-value">
+                        <span id="hourlyPredictability">95</span>/100
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill" id="hourlyPredictabilityBar" style="width: 95%"></div>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">6-Month ROI Projection</div>
+                    <div class="metric-value">
+                        <span id="hourlyROI">-8</span>%
+                        <span class="metric-secondary">vs baseline</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="model-card" id="taskCard">
+                <div class="model-header">
+                    <div class="model-title">Per-Task Rate</div>
+                    <div class="model-description">$2.50 per completed task</div>
+                </div>
+                
+                <div class="metric">
+                    <div class="metric-label">Monthly Contributor Earnings</div>
+                    <div class="metric-value">
+                        $<span id="taskEarnings">2,400</span>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Cost Per Completed Task</div>
+                    <div class="metric-value">
+                        $<span id="taskCostPerTask">2.50</span>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Quality Score</div>
+                    <div class="metric-value">
+                        <span id="taskQuality">88</span>/100
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill" id="taskQualityBar" style="width: 88%"></div>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Earnings Predictability</div>
+                    <div class="metric-value">
+                        <span id="taskPredictability">65</span>/100
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill danger" id="taskPredictabilityBar" style="width: 65%"></div>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">6-Month ROI Projection</div>
+                    <div class="metric-value">
+                        <span id="taskROI">+12</span>%
+                        <span class="metric-secondary">vs baseline</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="model-card" id="hybridCard">
+                <div class="model-header">
+                    <div class="model-title">Hybrid Model</div>
+                    <div class="model-description">$12/hr base + $0.80 per task bonus</div>
+                </div>
+                
+                <div class="metric">
+                    <div class="metric-label">Monthly Contributor Earnings</div>
+                    <div class="metric-value">
+                        $<span id="hybridEarnings">2,208</span>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Cost Per Completed Task</div>
+                    <div class="metric-value">
+                        $<span id="hybridCostPerTask">2.30</span>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Quality Score</div>
+                    <div class="metric-value">
+                        <span id="hybridQuality">91</span>/100
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill" id="hybridQualityBar" style="width: 91%"></div>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Earnings Predictability</div>
+                    <div class="metric-value">
+                        <span id="hybridPredictability">82</span>/100
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill" id="hybridPredictabilityBar" style="width: 82%"></div>
+                    </div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">6-Month ROI Projection</div>
+                    <div class="metric-value">
+                        <span id="hybridROI">+18</span>%
+                        <span class="metric-secondary">vs baseline</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <div class="chart-title">Cost & Quality Comparison</div>
+            <div class="chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+
+        <div class="insights">
+            <div class="insights-title">Key Insights</div>
+            <div id="insightsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // Model parameters
+        const HOURLY_RATE = 18;
+        const TASK_RATE = 2.50;
+        const HYBRID_BASE = 12;
+        const HYBRID_BONUS = 0.80;
+
+        // DOM elements
+        const tasksPerHourSlider = document.getElementById('tasksPerHour');
+        const monthlyHoursSlider = document.getElementById('monthlyHours');
+        const tasksPerHourValue = document.getElementById('tasksPerHourValue');
+        const monthlyHoursValue = document.getElementById('monthlyHoursValue');
+
+        // Chart
+        let comparisonChart;
+
+        function calculateMetrics() {
+            const tasksPerHour = parseFloat(tasksPerHourSlider.value);
+            const monthlyHours = parseFloat(monthlyHoursSlider.value);
+            const monthlyTasks = tasksPerHour * monthlyHours;
+
+            // Hourly model
+            const hourlyEarnings = HOURLY_RATE * monthlyHours;
+            const hourlyCostPerTask = HOURLY_RATE / tasksPerHour;
+            // Quality decreases slightly without task incentive
+            const hourlyQuality = Math.min(75, 70 + tasksPerHour * 0.5);
+            const hourlyPredictability = 95; // Very predictable
+            const hourlyROI = -8; // Less efficient
+
+            // Task-based model
+            const taskEarnings = TASK_RATE * monthlyTasks;
+            const taskCostPerTask = TASK_RATE;
+            // Quality increases with direct task incentive
+            const taskQuality = Math.min(92, 85 + tasksPerHour * 0.8);
+            // Predictability varies with task completion
+            const taskPredictability = Math.max(60, 70 - tasksPerHour * 0.8);
+            const taskROI = 12; // Better quality offset by higher cost
+
+            // Hybrid model
+            const hybridEarnings = (HYBRID_BASE * monthlyHours) + (HYBRID_BONUS * monthlyTasks);
+            const hybridCostPerTask = (HYBRID_BASE / tasksPerHour) + HYBRID_BONUS;
+            // Best quality - base security + performance incentive
+            const hybridQuality = Math.min(94, 88 + tasksPerHour * 0.6);
+            // Good predictability with bonus upside
+            const hybridPredictability = Math.min(85, 80 + tasksPerHour * 0.4);
+            const hybridROI = 18; // Best overall - balanced cost & quality
+
+            return {
+                hourly: {
+                    earnings: hourlyEarnings,
+                    costPerTask: hourlyCostPerTask,
+                    quality: hourlyQuality,
+                    predictability: hourlyPredictability,
+                    roi: hourlyROI
+                },
+                task: {
+                    earnings: taskEarnings,
+                    costPerTask: taskCostPerTask,
+                    quality: taskQuality,
+                    predictability: taskPredictability,
+                    roi: taskROI
+                },
+                hybrid: {
+                    earnings: hybridEarnings,
+                    costPerTask: hybridCostPerTask,
+                    quality: hybridQuality,
+                    predictability: hybridPredictability,
+                    roi: hybridROI
+                }
+            };
+        }
+
+        function updateUI() {
+            const metrics = calculateMetrics();
+
+            // Update display values
+            tasksPerHourValue.textContent = tasksPerHourSlider.value;
+            monthlyHoursValue.textContent = monthlyHoursSlider.value;
+
+            // Hourly model
+            document.getElementById('hourlyEarnings').textContent = metrics.hourly.earnings.toLocaleString();
+            document.getElementById('hourlyCostPerTask').textContent = metrics.hourly.costPerTask.toFixed(2);
+            document.getElementById('hourlyQuality').textContent = Math.round(metrics.hourly.quality);
+            document.getElementById('hourlyQualityBar').style.width = metrics.hourly.quality + '%';
+            document.getElementById('hourlyPredictability').textContent = metrics.hourly.predictability;
+            document.getElementById('hourlyPredictabilityBar').style.width = metrics.hourly.predictability + '%';
+            document.getElementById('hourlyROI').textContent = metrics.hourly.roi > 0 ? '+' + metrics.hourly.roi : metrics.hourly.roi;
+
+            // Task model
+            document.getElementById('taskEarnings').textContent = metrics.task.earnings.toLocaleString();
+            document.getElementById('taskCostPerTask').textContent = metrics.task.costPerTask.toFixed(2);
+            document.getElementById('taskQuality').textContent = Math.round(metrics.task.quality);
+            document.getElementById('taskQualityBar').style.width = metrics.task.quality + '%';
+            document.getElementById('taskPredictability').textContent = Math.round(metrics.task.predictability);
+            document.getElementById('taskPredictabilityBar').style.width = metrics.task.predictability + '%';
+            document.getElementById('taskROI').textContent = '+' + metrics.task.roi;
+
+            // Hybrid model
+            document.getElementById('hybridEarnings').textContent = metrics.hybrid.earnings.toLocaleString();
+            document.getElementById('hybridCostPerTask').textContent = metrics.hybrid.costPerTask.toFixed(2);
+            document.getElementById('hybridQuality').textContent = Math.round(metrics.hybrid.quality);
+            document.getElementById('hybridQualityBar').style.width = metrics.hybrid.quality + '%';
+            document.getElementById('hybridPredictability').textContent = Math.round(metrics.hybrid.predictability);
+            document.getElementById('hybridPredictabilityBar').style.width = metrics.hybrid.predictability + '%';
+            document.getElementById('hybridROI').textContent = '+' + metrics.hybrid.roi;
+
+            // Determine winner
+            const rois = [
+                { model: 'hourly', value: metrics.hourly.roi },
+                { model: 'task', value: metrics.task.roi },
+                { model: 'hybrid', value: metrics.hybrid.roi }
+            ];
+            const winner = rois.reduce((max, curr) => curr.value > max.value ? curr : max);
+
+            // Update winner styling
+            document.getElementById('hourlyCard').classList.remove('winner');
+            document.getElementById('taskCard').classList.remove('winner');
+            document.getElementById('hybridCard').classList.remove('winner');
+            
+            document.querySelectorAll('.winner-badge').forEach(badge => badge.remove());
+            
+            const winnerCard = document.getElementById(winner.model + 'Card');
+            winnerCard.classList.add('winner');
+            const badge = document.createElement('div');
+            badge.className = 'winner-badge';
+            badge.textContent = 'Optimal';
+            winnerCard.querySelector('.model-header').appendChild(badge);
+
+            // Update chart
+            updateChart(metrics);
+
+            // Update insights
+            updateInsights(metrics);
+        }
+
+        function updateChart(metrics) {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            
+            if (comparisonChart) {
+                comparisonChart.destroy();
+            }
+
+            comparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Cost per Task', 'Quality Score', 'Predictability', 'ROI Impact'],
+                    datasets: [
+                        {
+                            label: 'Hourly',
+                            data: [
+                                metrics.hourly.costPerTask,
+                                metrics.hourly.quality,
+                                metrics.hourly.predictability,
+                                50 + metrics.hourly.roi
+                            ],
+                            backgroundColor: '#f4a6a6',
+                            borderRadius: 8
+                        },
+                        {
+                            label: 'Per-Task',
+                            data: [
+                                metrics.task.costPerTask,
+                                metrics.task.quality,
+                                metrics.task.predictability,
+                                50 + metrics.task.roi
+                            ],
+                            backgroundColor: '#f4c790',
+                            borderRadius: 8
+                        },
+                        {
+                            label: 'Hybrid',
+                            data: [
+                                metrics.hybrid.costPerTask,
+                                metrics.hybrid.quality,
+                                metrics.hybrid.predictability,
+                                50 + metrics.hybrid.roi
+                            ],
+                            backgroundColor: '#7dd3c0',
+                            borderRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#2a2a2a'
+                            },
+                            ticks: {
+                                color: '#888'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#888'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#fff',
+                                padding: 20,
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1a1a1a',
+                            titleColor: '#fff',
+                            bodyColor: '#aaa',
+                            borderColor: '#2a2a2a',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateInsights(metrics) {
+            const container = document.getElementById('insightsContainer');
+            const tasksPerHour = parseFloat(tasksPerHourSlider.value);
+            
+            let insights = [];
+
+            // Generate dynamic insights
+            if (metrics.hybrid.roi > metrics.task.roi && metrics.hybrid.roi > metrics.hourly.roi) {
+                insights.push({
+                    title: 'Hybrid Model Recommended',
+                    text: `The hybrid model offers the best ROI (+${metrics.hybrid.roi}%) while maintaining high quality (${Math.round(metrics.hybrid.quality)}/100) and strong earnings predictability.`
+                });
+            }
+
+            if (metrics.task.predictability < 70) {
+                insights.push({
+                    title: 'Earnings Volatility Risk',
+                    text: `Per-task model shows low predictability (${Math.round(metrics.task.predictability)}/100), which may impact contributor retention and require higher recruitment costs.`
+                });
+            }
+
+            if (tasksPerHour >= 10) {
+                insights.push({
+                    title: 'High Productivity Scenario',
+                    text: 'At higher task completion rates, performance-based models become increasingly attractive due to quality improvements and contributor motivation.'
+                });
+            } else if (tasksPerHour <= 5) {
+                insights.push({
+                    title: 'Complex Task Profile',
+                    text: 'For complex tasks with lower throughput, hybrid or hourly models provide better contributor experience and reduce pressure-related quality issues.'
+                });
+            }
+
+            if (metrics.hourly.costPerTask > 2.30) {
+                insights.push({
+                    title: 'Cost Efficiency Opportunity',
+                    text: `Hourly model has highest cost per task ($${metrics.hourly.costPerTask.toFixed(2)}). Consider performance incentives to improve efficiency without sacrificing contributor satisfaction.`
+                });
+            }
+
+            // Render insights
+            container.innerHTML = insights.map(insight => `
+                <div class="insight-item">
+                    <div class="insight-title">${insight.title}</div>
+                    <div class="insight-text">${insight.text}</div>
+                </div>
+            `).join('');
+        }
+
+        // Event listeners
+        tasksPerHourSlider.addEventListener('input', updateUI);
+        monthlyHoursSlider.addEventListener('input', updateUI);
+
+        // Initial render
+        updateUI();
+    </script>
+</body>
+</html>
